@@ -5,17 +5,23 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TableProperties, ArrowUpDown } from 'lucide-react';
+import { useAppSettings } from '@/hooks/use-app-settings';
+import { t } from '@/lib/translations';
+import type { Language } from '@/lib/translations';
 
 export default function Districts() {
   const { data, isLoading } = useGetHighRiskStatesData();
+  const { mode, language } = useAppSettings();
+  const lang = language as Language;
   const [stateFilter, setStateFilter] = useState<string>('all');
   const [sortConfig, setSortConfig] = useState<{ key: keyof DistrictData; dir: 'asc' | 'desc' }>({ key: 'riskScore', dir: 'desc' });
+  const isFarmer = mode === 'farmer';
 
   const states = data?.states || [];
   const allDistricts = states.flatMap(s => s.districts);
-  
-  const filtered = stateFilter === 'all' 
-    ? allDistricts 
+
+  const filtered = stateFilter === 'all'
+    ? allDistricts
     : allDistricts.filter(d => d.state === stateFilter);
 
   const sorted = [...filtered].sort((a, b) => {
@@ -29,94 +35,134 @@ export default function Districts() {
   const handleSort = (key: keyof DistrictData) => {
     setSortConfig(current => ({
       key,
-      dir: current.key === key && current.dir === 'desc' ? 'asc' : 'desc'
+      dir: current.key === key && current.dir === 'desc' ? 'asc' : 'desc',
     }));
   };
 
-  const getRiskColor = (risk: string) => {
+  const getRiskStyle = (risk: string) => {
     switch (risk.toLowerCase()) {
-      case 'critical': return 'bg-destructive/20 text-destructive border-destructive/50';
-      case 'high': return 'bg-warning/20 text-warning border-warning/50';
-      case 'medium': return 'bg-yellow-500/20 text-yellow-500 border-yellow-500/50';
-      case 'low': return 'bg-success/20 text-success border-success/50';
-      default: return 'bg-secondary text-secondary-foreground border-border';
+      case 'critical': return 'bg-red-100 text-red-700 border-red-200';
+      case 'high': return 'bg-orange-100 text-orange-700 border-orange-200';
+      case 'medium': return 'bg-yellow-100 text-yellow-700 border-yellow-200';
+      case 'low': return 'bg-green-100 text-green-700 border-green-200';
+      default: return 'bg-muted text-muted-foreground border-border';
     }
+  };
+
+  const getRiskLabel = (risk: string) => {
+    const map: Record<string, string> = {
+      critical: t(lang, 'risk_critical'),
+      high: t(lang, 'risk_high'),
+      medium: t(lang, 'risk_medium'),
+      low: t(lang, 'risk_low'),
+    };
+    return map[risk.toLowerCase()] || risk;
   };
 
   return (
     <div className="p-6 space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight text-white flex items-center gap-3">
-            <TableProperties className="text-primary size-8" />
-            District Registry
+          <h1 className="text-2xl font-bold text-foreground flex items-center gap-3">
+            <div className={`size-10 rounded-xl flex items-center justify-center ${isFarmer ? 'bg-green-100' : 'bg-blue-100'}`}>
+              <TableProperties className={`size-5 ${isFarmer ? 'text-green-700' : 'text-blue-700'}`} />
+            </div>
+            {t(lang, isFarmer ? 'farmer_districts_title' : 'city_districts_title')}
           </h1>
-          <p className="text-muted-foreground text-sm font-mono mt-1 uppercase tracking-wider">
-            Hyperlocal Risk Matrix
+          <p className="text-muted-foreground text-sm mt-1">
+            {t(lang, isFarmer ? 'farmer_districts_subtitle' : 'city_districts_subtitle')}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Select value={stateFilter} onValueChange={setStateFilter}>
-            <SelectTrigger className="w-[180px] bg-card/50 font-mono text-xs border-border">
-              <SelectValue placeholder="Filter by State" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">ALL STATES</SelectItem>
-              {states.map(s => (
-                <SelectItem key={s.name} value={s.name}>{s.name.toUpperCase()}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <Select value={stateFilter} onValueChange={setStateFilter}>
+          <SelectTrigger className="w-[200px] bg-white text-sm border-border shadow-sm">
+            <SelectValue placeholder={t(lang, 'state')} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t(lang, 'allStates')}</SelectItem>
+            {states.map(s => (
+              <SelectItem key={s.name} value={s.name}>{s.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
-      <Card className="border-border bg-card/50 backdrop-blur-sm overflow-hidden">
+      {/* Summary row */}
+      {!isLoading && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          {[
+            { label: t(lang, 'monitoredDistricts'), value: allDistricts.length, color: 'text-foreground' },
+            { label: t(lang, 'risk_critical'), value: allDistricts.filter(d => d.riskLevel === 'critical').length, color: 'text-red-600' },
+            { label: t(lang, 'risk_high'), value: allDistricts.filter(d => d.riskLevel === 'high').length, color: 'text-orange-500' },
+            { label: t(lang, 'risk_low'), value: allDistricts.filter(d => d.riskLevel === 'low').length, color: 'text-green-600' },
+          ].map(({ label, value, color }) => (
+            <Card key={label} className="border-border shadow-sm">
+              <CardContent className="p-4">
+                <p className="text-xs text-muted-foreground mb-1">{label}</p>
+                <p className={`text-2xl font-bold ${color}`}>{value}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {/* Table */}
+      <Card className="border-border shadow-sm overflow-hidden">
         <CardContent className="p-0">
           <div className="overflow-x-auto">
             <Table>
-              <TableHeader className="bg-secondary/30">
+              <TableHeader className="bg-muted/40">
                 <TableRow className="border-border hover:bg-transparent">
-                  <TableHead className="font-mono text-xs text-muted-foreground w-[200px]">DISTRICT</TableHead>
-                  <TableHead className="font-mono text-xs text-muted-foreground">STATE</TableHead>
-                  <TableHead className="font-mono text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors" onClick={() => handleSort('riskLevel')}>
-                    <div className="flex items-center gap-1">RISK LEVEL <ArrowUpDown className="size-3" /></div>
+                  <TableHead className="text-xs text-muted-foreground font-medium w-[200px]">{t(lang, 'districtName')}</TableHead>
+                  <TableHead className="text-xs text-muted-foreground font-medium">{t(lang, 'state')}</TableHead>
+                  <TableHead
+                    className="text-xs text-muted-foreground font-medium cursor-pointer hover:text-foreground transition-colors"
+                    onClick={() => handleSort('riskLevel')}
+                  >
+                    <div className="flex items-center gap-1">{t(lang, 'riskLevel')} <ArrowUpDown className="size-3" /></div>
                   </TableHead>
-                  <TableHead className="font-mono text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors" onClick={() => handleSort('temperature')}>
-                    <div className="flex items-center gap-1">TEMP <ArrowUpDown className="size-3" /></div>
+                  <TableHead
+                    className="text-xs text-muted-foreground font-medium cursor-pointer hover:text-foreground transition-colors"
+                    onClick={() => handleSort('temperature')}
+                  >
+                    <div className="flex items-center gap-1">{t(lang, 'temp')} <ArrowUpDown className="size-3" /></div>
                   </TableHead>
-                  <TableHead className="font-mono text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors" onClick={() => handleSort('rainfall')}>
-                     <div className="flex items-center gap-1">RAIN <ArrowUpDown className="size-3" /></div>
+                  <TableHead
+                    className="text-xs text-muted-foreground font-medium cursor-pointer hover:text-foreground transition-colors"
+                    onClick={() => handleSort('rainfall')}
+                  >
+                    <div className="flex items-center gap-1">{t(lang, 'rain')} <ArrowUpDown className="size-3" /></div>
                   </TableHead>
-                  <TableHead className="font-mono text-xs text-muted-foreground text-right">POPULATION</TableHead>
+                  <TableHead className="text-xs text-muted-foreground font-medium text-right">{t(lang, 'population')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  Array.from({ length: 5 }).map((_, i) => (
+                  Array.from({ length: 6 }).map((_, i) => (
                     <TableRow key={i} className="border-border">
-                      <TableCell colSpan={6} className="h-14 bg-muted/10 animate-pulse" />
+                      <TableCell colSpan={6} className="h-12 bg-muted/10 animate-pulse" />
                     </TableRow>
                   ))
                 ) : sorted.length === 0 ? (
                   <TableRow className="border-border">
-                    <TableCell colSpan={6} className="h-24 text-center font-mono text-sm text-muted-foreground">
-                      No district data available.
+                    <TableCell colSpan={6} className="h-24 text-center text-sm text-muted-foreground">
+                      {t(lang, 'noData')}
                     </TableCell>
                   </TableRow>
                 ) : (
                   sorted.map((district) => (
-                    <TableRow key={district.name} className="border-border hover:bg-white/5 transition-colors">
-                      <TableCell className="font-medium text-foreground">{district.name}</TableCell>
+                    <TableRow key={district.name} className="border-border hover:bg-muted/30 transition-colors">
+                      <TableCell className="font-semibold text-foreground">{district.name}</TableCell>
                       <TableCell className="text-muted-foreground text-sm">{district.state}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={`font-mono text-[10px] tracking-wider uppercase ${getRiskColor(district.riskLevel)}`}>
-                          {district.riskLevel}
+                        <Badge variant="outline" className={`text-xs font-medium rounded-full px-2.5 ${getRiskStyle(district.riskLevel)}`}>
+                          {getRiskLabel(district.riskLevel)}
                         </Badge>
                       </TableCell>
-                      <TableCell className="font-mono text-sm">{district.temperature}°C</TableCell>
-                      <TableCell className="font-mono text-sm">{district.rainfall}mm</TableCell>
-                      <TableCell className="text-right font-mono text-sm text-muted-foreground">
+                      <TableCell className="text-sm text-foreground">{district.temperature}°C</TableCell>
+                      <TableCell className="text-sm text-foreground">{district.rainfall}mm</TableCell>
+                      <TableCell className="text-right text-sm text-muted-foreground">
                         {(district.population / 1000000).toFixed(1)}M
                       </TableCell>
                     </TableRow>

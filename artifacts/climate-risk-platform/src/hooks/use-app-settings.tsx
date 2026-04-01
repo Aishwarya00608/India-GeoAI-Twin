@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { AdvisoryRequestMode } from '@workspace/api-client-react';
+import type { Language } from '@/lib/translations';
 
 export interface AppSettings {
   lat: number;
@@ -7,6 +8,7 @@ export interface AppSettings {
   locationName: string;
   mode: AdvisoryRequestMode;
   apiKey: string;
+  language: Language;
 }
 
 interface AppSettingsContextType extends AppSettings {
@@ -18,7 +20,8 @@ const defaultSettings: AppSettings = {
   lon: 85.8245,
   locationName: 'Bhubaneswar, Odisha',
   mode: 'farmer',
-  apiKey: '',
+  apiKey: '15afbf6b9dd18a59256491a7bbc52014',
+  language: 'en',
 };
 
 const AppSettingsContext = createContext<AppSettingsContextType | undefined>(undefined);
@@ -26,21 +29,16 @@ const AppSettingsContext = createContext<AppSettingsContextType | undefined>(und
 export function AppSettingsProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettingsState] = useState<AppSettings>(() => {
     const saved = localStorage.getItem('geoai_settings');
-    const savedApiKey = localStorage.getItem('openweather_api_key') || '';
     if (saved) {
       const parsed = JSON.parse(saved);
-      return { ...defaultSettings, ...parsed, apiKey: savedApiKey || parsed.apiKey };
+      return { ...defaultSettings, ...parsed };
     }
-    return { ...defaultSettings, apiKey: savedApiKey };
+    return defaultSettings;
   });
 
   useEffect(() => {
     localStorage.setItem('geoai_settings', JSON.stringify(settings));
-    if (settings.apiKey) {
-      localStorage.setItem('openweather_api_key', settings.apiKey);
-    }
-    // Force dark mode
-    document.documentElement.classList.add('dark');
+    document.documentElement.classList.remove('dark');
   }, [settings]);
 
   const setSettings = (newSettings: Partial<AppSettings>) => {
