@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "GeoAI Climate Risk Platform"
+version = "1.0.0"
+id = "artifacts/climate-risk-platform"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24828
+
+[services.development]
+run = "pnpm --filter @workspace/climate-risk-platform run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/climate-risk-platform", "run", "build" ]
+publicDir = "artifacts/climate-risk-platform/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24828"
+BASE_PATH = "/"

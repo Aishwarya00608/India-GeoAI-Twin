@@ -1,22 +1,30 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: GeoAI Climate Risk Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: weather
+    description: Weather data operations
+  - name: risk
+    description: Climate risk operations
+  - name: advisory
+    description: Advisory system
+  - name: simulation
+    description: Digital twin simulation
+  - name: districts
+    description: District data operations
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,6 +32,148 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /weather/current:
+    get:
+      operationId: getCurrentWeather
+      tags: [weather]
+      summary: Get current weather for a location
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: apiKey
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Current weather data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WeatherData"
+
+  /weather/forecast:
+    get:
+      operationId: getWeatherForecast
+      tags: [weather]
+      summary: Get 15-day weather forecast
+      parameters:
+        - name: lat
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: lon
+          in: query
+          required: true
+          schema:
+            type: number
+        - name: apiKey
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 15-day forecast
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForecastData"
+
+  /risk/assess:
+    post:
+      operationId: assessRisk
+      tags: [risk]
+      summary: Assess climate risk for a location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RiskAssessmentRequest"
+      responses:
+        "200":
+          description: Risk assessment result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RiskAssessmentResult"
+
+  /advisory/get:
+    post:
+      operationId: getAdvisory
+      tags: [advisory]
+      summary: Get advisory messages based on weather and risk
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdvisoryRequest"
+      responses:
+        "200":
+          description: Advisory messages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdvisoryResult"
+
+  /simulation/run:
+    post:
+      operationId: runSimulation
+      tags: [simulation]
+      summary: Run digital twin simulation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SimulationRequest"
+      responses:
+        "200":
+          description: Simulation result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SimulationResult"
+
+  /districts/high-risk-states:
+    get:
+      operationId: getHighRiskStatesData
+      tags: [districts]
+      summary: Get all district data for the 5 high-risk states
+      responses:
+        "200":
+          description: High-risk states district data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HighRiskStatesData"
+
+  /districts/stats:
+    get:
+      operationId: getDistrictStats
+      tags: [districts]
+      summary: Get aggregate stats across all monitored districts
+      responses:
+        "200":
+          description: District statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DistrictStats"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +184,369 @@ components:
       required:
         - status
 
+    WeatherData:
+      type: object
+      properties:
+        temperature:
+          type: number
+          description: Temperature in Celsius
+        feelsLike:
+          type: number
+        humidity:
+          type: number
+          description: Humidity percentage
+        windSpeed:
+          type: number
+          description: Wind speed in m/s
+        rainfall:
+          type: number
+          description: Rainfall in mm
+        description:
+          type: string
+        location:
+          type: string
+        lat:
+          type: number
+        lon:
+          type: number
+        timestamp:
+          type: string
+        source:
+          type: string
+          description: Data source (live or simulated)
+      required:
+        - temperature
+        - humidity
+        - windSpeed
+        - rainfall
+        - description
+        - location
+        - lat
+        - lon
+        - timestamp
+        - source
+
+    ForecastDay:
+      type: object
+      properties:
+        date:
+          type: string
+        tempMax:
+          type: number
+        tempMin:
+          type: number
+        humidity:
+          type: number
+        rainfall:
+          type: number
+        windSpeed:
+          type: number
+        description:
+          type: string
+        riskLevel:
+          type: string
+          enum: [low, medium, high]
+      required:
+        - date
+        - tempMax
+        - tempMin
+        - humidity
+        - rainfall
+        - windSpeed
+        - description
+        - riskLevel
+
+    ForecastData:
+      type: object
+      properties:
+        location:
+          type: string
+        lat:
+          type: number
+        lon:
+          type: number
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/ForecastDay"
+        source:
+          type: string
+      required:
+        - location
+        - lat
+        - lon
+        - days
+        - source
+
+    RiskAssessmentRequest:
+      type: object
+      properties:
+        temperature:
+          type: number
+        humidity:
+          type: number
+        rainfall:
+          type: number
+        windSpeed:
+          type: number
+        lat:
+          type: number
+        lon:
+          type: number
+        location:
+          type: string
+      required:
+        - temperature
+        - humidity
+        - rainfall
+        - windSpeed
+        - lat
+        - lon
+
+    RiskLevel:
+      type: string
+      enum: [low, medium, high, critical]
+
+    RiskAssessmentResult:
+      type: object
+      properties:
+        overallRisk:
+          $ref: "#/components/schemas/RiskLevel"
+        riskScore:
+          type: number
+          description: 0-100 risk score
+        heatwaveRisk:
+          $ref: "#/components/schemas/RiskLevel"
+        floodRisk:
+          $ref: "#/components/schemas/RiskLevel"
+        cycloneRisk:
+          $ref: "#/components/schemas/RiskLevel"
+        droughtRisk:
+          $ref: "#/components/schemas/RiskLevel"
+        earthquakeRisk:
+          $ref: "#/components/schemas/RiskLevel"
+        factors:
+          type: array
+          items:
+            type: string
+          description: List of contributing risk factors
+        mlConfidence:
+          type: number
+          description: ML model confidence score 0-1
+      required:
+        - overallRisk
+        - riskScore
+        - heatwaveRisk
+        - floodRisk
+        - cycloneRisk
+        - droughtRisk
+        - earthquakeRisk
+        - factors
+        - mlConfidence
+
+    AdvisoryRequest:
+      type: object
+      properties:
+        mode:
+          type: string
+          enum: [farmer, city]
+        riskData:
+          $ref: "#/components/schemas/RiskAssessmentResult"
+        weatherData:
+          $ref: "#/components/schemas/WeatherData"
+        location:
+          type: string
+      required:
+        - mode
+        - riskData
+        - weatherData
+
+    Advisory:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [warning, alert, recommendation, info]
+        title:
+          type: string
+        message:
+          type: string
+        priority:
+          type: string
+          enum: [urgent, high, medium, low]
+      required:
+        - type
+        - title
+        - message
+        - priority
+
+    AdvisoryResult:
+      type: object
+      properties:
+        mode:
+          type: string
+        advisories:
+          type: array
+          items:
+            $ref: "#/components/schemas/Advisory"
+        summary:
+          type: string
+      required:
+        - mode
+        - advisories
+        - summary
+
+    SimulationRequest:
+      type: object
+      properties:
+        baseWeather:
+          $ref: "#/components/schemas/WeatherData"
+        rainfallChange:
+          type: number
+          description: Percentage change in rainfall (e.g. 20 for +20%)
+        temperatureChange:
+          type: number
+          description: Absolute temperature change in Celsius (e.g. 2 for +2C)
+        lat:
+          type: number
+        lon:
+          type: number
+      required:
+        - baseWeather
+        - rainfallChange
+        - temperatureChange
+        - lat
+        - lon
+
+    SimulationResult:
+      type: object
+      properties:
+        scenario:
+          type: string
+          description: Human-readable scenario description
+        modifiedWeather:
+          $ref: "#/components/schemas/WeatherData"
+        originalRisk:
+          $ref: "#/components/schemas/RiskAssessmentResult"
+        simulatedRisk:
+          $ref: "#/components/schemas/RiskAssessmentResult"
+        floodZoneExpansion:
+          type: number
+          description: Flood zone expansion percentage
+        affectedAreas:
+          type: array
+          items:
+            type: string
+        insights:
+          type: array
+          items:
+            type: string
+      required:
+        - scenario
+        - modifiedWeather
+        - originalRisk
+        - simulatedRisk
+        - floodZoneExpansion
+        - affectedAreas
+        - insights
+
+    DistrictData:
+      type: object
+      properties:
+        name:
+          type: string
+        state:
+          type: string
+        lat:
+          type: number
+        lon:
+          type: number
+        temperature:
+          type: number
+        humidity:
+          type: number
+        rainfall:
+          type: number
+        windSpeed:
+          type: number
+        riskLevel:
+          $ref: "#/components/schemas/RiskLevel"
+        riskScore:
+          type: number
+        primaryHazard:
+          type: string
+        population:
+          type: number
+      required:
+        - name
+        - state
+        - lat
+        - lon
+        - temperature
+        - humidity
+        - rainfall
+        - windSpeed
+        - riskLevel
+        - riskScore
+        - primaryHazard
+        - population
+
+    HighRiskStatesData:
+      type: object
+      properties:
+        states:
+          type: array
+          items:
+            type: object
+            properties:
+              name:
+                type: string
+              districts:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DistrictData"
+            required:
+              - name
+              - districts
+        totalDistricts:
+          type: number
+        lastUpdated:
+          type: string
+      required:
+        - states
+        - totalDistricts
+        - lastUpdated
+
+    DistrictStats:
+      type: object
+      properties:
+        totalDistricts:
+          type: number
+        highRiskCount:
+          type: number
+        mediumRiskCount:
+          type: number
+        lowRiskCount:
+          type: number
+        avgTemperature:
+          type: number
+        avgHumidity:
+          type: number
+        avgRainfall:
+          type: number
+        mostCommonHazard:
+          type: string
+        criticalAlerts:
+          type: array
+          items:
+            type: string
+      required:
+        - totalDistricts
+        - highRiskCount
+        - mediumRiskCount
+        - lowRiskCount
+        - avgTemperature
+        - avgHumidity
+        - avgRainfall
+        - mostCommonHazard
+        - criticalAlerts
