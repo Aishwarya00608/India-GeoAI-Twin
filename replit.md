@@ -7,22 +7,22 @@ pnpm workspace monorepo using TypeScript. Contains a GeoAI Climate Risk Platform
 ## Stack
 
 - **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM (not currently used — all data is computed/simulated)
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
-- **Frontend**: React + Vite, Tailwind CSS, shadcn/ui, Leaflet.js, Recharts, Framer Motion
+- **Node.js version**: 24 (frontend tooling only)
+- **Python version**: 3.11 (backend)
+- **Package manager**: pnpm (frontend), pip (backend)
+- **API framework**: FastAPI + uvicorn (Python) — converted from Express on 2026-04-25
+- **HTTP client**: httpx (async, used for OpenWeather calls)
+- **Validation**: Pydantic models on the Python side, Zod schemas on the frontend (generated via Orval)
+- **API codegen**: Orval (from OpenAPI spec) — drives the React Query hooks consumed by the frontend
+- **Frontend**: React + Vite + TypeScript, Tailwind CSS, shadcn/ui, Leaflet.js, Recharts, Framer Motion
 
 ## Structure
 
 ```text
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
-│   ├── api-server/         # Express API server (weather, risk, advisory, simulation, districts)
+│   ├── api-server/         # Python FastAPI server (weather, risk, advisory, simulation, districts)
+│   │   └── python/         # main.py + routes/ (health, weather, risk, advisory, simulation, districts)
 │   └── climate-risk-platform/  # React + Vite frontend (GeoAI Climate Dashboard)
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
